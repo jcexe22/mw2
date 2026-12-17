@@ -44,7 +44,7 @@ export class Match {
   }
   spawn(a:Runner,first:boolean){
     const side=a.team===0?1:-1
-    a.x=[0,-5,5,10][a.id%4]*side;a.z=22*side
+    a.x=[-1.96,-5,5,10][a.id%4]*side;a.z=22*side
     if(!first){
       let best=-1
       for(const x of [-14,-9,-5,0,5,9,14]){

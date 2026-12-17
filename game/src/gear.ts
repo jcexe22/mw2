@@ -178,7 +178,7 @@ function label(id:number) {
 // rendering costs independent of the number of fasteners, plates and seams.
 class Assembly {
   parts:Record<Finish,T.BufferGeometry[]>={shell:[],steel:[],cloth:[],light:[]}
-  add(geometry:T.BufferGeometry, center:Vec3, tint:Tint, angles:Vec3, finish:Finish){
+  add(geometry:T.BufferGeometry, center:Vec3, tint:Tint, angles:Vec3, finish:Finish, keepUV=false){
     const g=geometry.index ? geometry.toNonIndexed() : geometry
     if(g!==geometry) geometry.dispose()
     g.rotateX(angles[0])
@@ -191,7 +191,15 @@ class Assembly {
     for(let i=0;i<p.count;i++){
       const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i))
       const x=p.getX(i), y=p.getY(i), z=p.getZ(i)
-      uv.setXY(i, (nx>ny && nx>nz ? z : x)*tiles, (ny>nx && ny>nz ? z : y)*tiles)
+      if(!keepUV){
+        // Project the entire face on one plane. Varying the projection between
+        // its corners would stretch the grain across rounded bevels.
+        const j=i-i%3
+        const ax=Math.abs(n.getX(j)+n.getX(j+1)+n.getX(j+2))
+        const ay=Math.abs(n.getY(j)+n.getY(j+1)+n.getY(j+2))
+        const az=Math.abs(n.getZ(j)+n.getZ(j+1)+n.getZ(j+2))
+        uv.setXY(i,(ax>ay&&ax>az?z:x)*tiles,(ay>ax&&ay>az?z:y)*tiles)
+      }
       const ao=finish==='light'?1:T.MathUtils.clamp(.95+y*1.25+.20*n.getY(i),.44,1.17)
       const polish=.4+.6*Math.abs(Math.sin((x+2*z)*115+y*80))
       const edge=finish==='shell' ? .14*(1-Math.max(nx,ny,nz))*polish : 0
@@ -466,26 +474,30 @@ function sleeve(b:Assembly, from:Vec3, to:Vec3, side:number){
   const axis=end.clone().sub(start).normalize()
   const u=axis.clone().cross(new T.Vector3(0,1,0)).normalize()
   const v=axis.clone().cross(u)
-  const cloth=0x626862
+  const cloth=0x676a5e
   const bands=[
     [0,.082],[.12,.088],[.23,.074],[.27,.073],[.32,.084],[.37,.071],
-    [.44,.075],[.56,.067],[.62,.071],[.68,.063],[.72,.067],[.77,.058],
+    [.413,.075],[.44,.072],[.467,.062],[.512,.073],[.56,.065],[.59,.066],
+    [.62,.071],[.68,.064],[.689,.06],[.72,.068],[.738,.064],[.77,.058],
     [.80,.065],[.83,.058],[.85,.056],[.89,.046],[1,.042],
   ]
   const positions:number[]=[],indices:number[]=[],uv:number[]=[]
-  const count=20
+  const count=32
+  function fold(t:number,r:number,a:number){
+    const crease=t<.85?.009*Math.sin(2*a+7*t)+.006*Math.cos(a*4+14*t):0
+    const radius=r*(1+.065*Math.sin(3*a+t*8)+.04*Math.sin(a*7+t*14)+.028*Math.sin(4*a-t*37))
+    return start.clone().lerp(end,t).addScaledVector(u,Math.sin(a)*radius).addScaledVector(v,Math.cos(a)*radius).addScaledVector(axis,crease)
+  }
   for(let i=0;i<bands.length;i++){
     const [t,r]=bands[i]
-    for(let j=0;j<count;j++){
+    for(let j=0;j<=count;j++){
       const a=tau*j/count
-      const rad=r*(1+.05*Math.sin(3*a+t*8)+.035*Math.sin(a*7+t*14))
-      const pos=start.clone().lerp(end,t).addScaledVector(u,Math.sin(a)*rad).addScaledVector(v,Math.cos(a)*rad)
-      if(t<.85) pos.addScaledVector(axis,.008*Math.sin(2*a+4*t)+.004*Math.cos(a*4+9*t))
+      const pos=fold(t,r,a)
       positions.push(pos.x,pos.y,pos.z)
-      uv.push(t,j/count)
-      if(i!==0){
-        const a0=(i-1)*count+j, a1=(i-1)*count+(j+1)%count
-        indices.push(a0,a0+count,a1,a1,a0+count,a1+count)
+      uv.push(t*1.55,j/count*2)
+      if(i!==0&&j<count){
+        const a0=(i-1)*(count+1)+j, a1=a0+1
+        indices.push(a0,a0+count+1,a1,a1,a0+count+1,a1+count+1)
       }
     }
   }
@@ -494,18 +506,22 @@ function sleeve(b:Assembly, from:Vec3, to:Vec3, side:number){
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  b.add(geo,zero,cloth,zero,'cloth')
+  b.add(geo,zero,cloth,zero,'cloth',true)
   // Topstitch the double seam and add a woven identification tab.
-  for(const theta of [2.77,2.84]){
+  for(const theta of [2.72,2.84]){
     const line:Vec3[]=[]
     for(let i=2;i<bands.length-2;i++){
       const [t,r]=bands[i]
-      const rad=r*(1+.05*Math.sin(3*theta+t*8)+.035*Math.sin(theta*7+t*14))+.001
-      const pos=start.clone().lerp(end,t).addScaledVector(u,Math.sin(theta)*rad).addScaledVector(v,Math.cos(theta)*rad)
-      pos.addScaledVector(axis,.008*Math.sin(2*theta+4*t)+.004*Math.cos(theta*4+9*t))
+      const pos=fold(t,r+.0005,theta)
       line.push(pos.toArray())
     }
-    b.path(line,.00135,0x99937d,'cloth')
+    b.path(line,.00135,0x36392f,'cloth')
+    for(let i=0;i<line.length-1;i++) {
+      const a=new T.Vector3(...line[i]),c=new T.Vector3(...line[i+1])
+      const d=a.clone().lerp(c,.34)
+      d.addScaledVector(v,-.0013)
+      b.disc(d.toArray(),.0007,.0036,0x99937d,[1.4,-.82,0],'cloth',5)
+    }
   }
   const cuff=start.clone().lerp(end,.938)
   const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis)
@@ -513,23 +529,23 @@ function sleeve(b:Assembly, from:Vec3, to:Vec3, side:number){
   for(const offset of [-.02,.012,.017]){
     b.add(new T.CylinderGeometry(.053,.052,.003,18).applyQuaternion(rot),cuff.clone().addScaledVector(axis,offset).toArray(),iron,zero,'cloth')
   }
-  const patch=cuff.clone().addScaledVector(v,-.042).addScaledVector(u,.013*side)
+  const patch=cuff.clone().addScaledVector(v,-.045).addScaledVector(u,.013*side)
   const patchRot=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(u,axis,v.clone().negate()))
   b.add(new RoundedBoxGeometry(.045,.036,.013,1,.002).applyQuaternion(patchRot),patch.toArray(),charcoal,zero,'shell')
-  for(let i=0;i<3;i++){
-    const xy=patch.clone().addScaledVector(v,-.007).addScaledVector(u,.011*(i-1))
-    b.add(new RoundedBoxGeometry(.006,.023,.003,1,.0007).applyQuaternion(patchRot),xy.toArray(),0x76b2b8,zero,'cloth')
+  for(let i=0;i<4;i++){
+    const xy=patch.clone().addScaledVector(v,-.007).addScaledVector(u,.009*(i-1.5))
+    b.add(new RoundedBoxGeometry(.004,.022,.003,1,.0007).applyQuaternion(patchRot),xy.toArray(),i===1?0x7c8172:iron,zero,'cloth')
   }
 }
 function addHands(b:Assembly, w:number, f:number, mount:number, id:number){
-  const knuckle=0x59554c, leather=0x423e39, seam=0xaf9f81
+  const knuckle=0x504e46, leather=0x3e3c35, seam=0x9b8f76
   const short=Math.floor(id/3)===2
   const handZ=short?-.045:-Math.min(.184,f*.53)
   const offset=Math.floor(id/3)===4?.022:0
   const wrist:Vec3=[-w-.073-offset,-.124,handZ+.048]
   sleeve(b,[-.445,-.218,handZ+.266],wrist,-1)
   b.bead([-w-.034-offset,-.099,handZ+.015],[.064,.046,.067],leather,[.16,.13,.75])
-  b.bead([-w-.026-offset,-.064,handZ+.008],[.038,.053,.062],knuckle,[.12,.17,.34])
+  b.bead([-w-.026-offset,-.064,handZ+.008],[.042,.053,.062],knuckle,[.12,.17,.34])
   // Finger pads curve underneath, with stitched overlays on the knuckles.
   for(let i=0;i<4;i++){
     const z=handZ-.043+i*.027
@@ -539,13 +555,17 @@ function addHands(b:Assembly, w:number, f:number, mount:number, id:number){
     b.bead([-w-.047-offset,-.072,z],[.019,.021,.013],rubber)
   }
   const tx=-w-.038-offset
-  b.path([[tx,-.075,handZ+.041],[tx-.012,-.036,handZ+.018],[tx-.003,-.012,handZ-.019],[tx+.012,-.006,handZ-.056]],.021,knuckle,'cloth')
-  b.bead([tx+.011,-.006,handZ-.056],[.021,.022,.025],leather)
-  b.bead([tx-.003,.005,handZ-.022],[.015,.008,.022],rubber,[.19,-.28,.2],'shell')
-  b.path([[tx-.029,-.036,handZ+.031],[tx-.021,-.005,handZ-.011],[tx-.008,.006,handZ-.05]],.0015,seam,'cloth')
-  b.path([[tx-.02,-.098,handZ+.043],[tx-.028,-.064,handZ+.029],[tx-.032,-.026,handZ+.012]],.002,seam,'cloth')
-  for(let j=0;j<3;j++){
-    b.bead([tx-.022+j*.003,-.044+.011*j,handZ+.025-.007*j],[.014,.004,.015],rubber,[.1,-.1,.3],'shell')
+  b.path([[tx,-.075,handZ+.041],[tx-.012,-.036,handZ+.018],[tx-.003,-.012,handZ-.019],[tx+.012,-.006,handZ-.056]],.019,knuckle,'cloth')
+  b.bead([tx+.012,-.006,handZ-.055],[.019,.020,.023],leather)
+  b.bead([tx-.003,.004,handZ-.022],[.015,.007,.023],rubber,[.19,-.28,.2],'shell')
+  // The reinforced thumb has a leather gusset, stitched edge and ribbed pads.
+  b.path([[tx-.029,-.036,handZ+.031],[tx-.021,-.005,handZ-.011],[tx-.008,.006,handZ-.05]],.00115,seam,'cloth')
+  b.path([[tx-.028,-.096,handZ+.049],[tx-.035,-.064,handZ+.041],[tx-.032,-.026,handZ+.012]],.00135,seam,'cloth')
+  b.bead([tx-.014,-.068,handZ+.041],[.022,.036,.021],leather,[.19,.17,.45])
+  for(let j=0;j<4;j++){
+    b.bead([tx-.03+j*.003,-.044+.01*j,handZ+.023-.008*j],[.009,.004,.017],rubber,[.39,-.25,.3],'shell')
+    const y=-.081+j*.008,z=handZ+.054-j*.001
+    b.path([[tx-.034,y,z-.004],[tx-.027,y+.002,z+.005],[tx-.016,y+.003,z+.009]],.0018,0x252729,'cloth')
   }
   const rw:Vec3=[.086,-.121,mount+.103]
   sleeve(b,[.275,-.247,.46],rw,1)
@@ -593,7 +613,7 @@ export function createDevice(id:number, hands:boolean){
   function update(dt:number,speed:number,sprint:number,aim:number,fire:number,recovery:number,swap:number){
     time+=dt
     const pulse=Math.sin(Math.PI*recovery)
-    lights.color.setScalar((1-pulse*.78)*(1+fire*2)+.08*Math.sin(time*(3+trim)))
+    lights.color.setScalar((.67-pulse*.46)*(1+fire*2)+.04*Math.sin(time*(3+trim)))
     if(!hands) return
     const kick=fire*fire
     glow.visible=kick>.014

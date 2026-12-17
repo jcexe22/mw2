@@ -15,7 +15,7 @@ export const utilities=[
 export const createProfile=()=>({
   xp:0, tags:0, outs:0, wins:0, matches:0, streak:0, hits:0, shots:0, seconds:0, rewards:[] as number[],
   slot:0, kits:[{primary:0,backup:6,util:0},{primary:3,backup:9,util:1},{primary:15,backup:18,util:2}],
-  settings:{difficulty:1,quality:1,adapt:true,fov:86,sensitivity:50,volume:60,showFPS:false,team:0,duration:180,keys:{...defaultKeys}}
+  settings:{difficulty:1,quality:1,adapt:true,fov:71,sensitivity:50,volume:60,showFPS:false,team:0,duration:180,keys:{...defaultKeys}}
 })
 export type Profile=ReturnType<typeof createProfile>
 export const goals:[string,string,number, (p:Profile)=>number][]=[

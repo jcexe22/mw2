@@ -65,7 +65,7 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     await press('fps-1')
     const fov=page.locator('[data-setting=fov]')
     await fov.press('ArrowRight')
-    await expect(fov).toHaveValue('87')
+    await expect(fov).toHaveValue('72')
     await press('tab-1')
     await press('bind-Jump')
     await page.keyboard.press('j')
@@ -102,7 +102,7 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     const p=await profile()
     expect(p.slot).toBe(1)
     expect(p.kits[1]).toMatchObject({primary:18,backup:9,util:2})
-    expect(p.settings).toMatchObject({fov:87,quality:0,showFPS:true,keys:{Jump:'KeyJ'}})
+    expect(p.settings).toMatchObject({fov:72,quality:0,showFPS:true,keys:{Jump:'KeyJ'}})
   })
 
   await test.step('Set up a short match and verify the restored loadout',async()=>{

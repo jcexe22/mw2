@@ -18,7 +18,7 @@ export class HUD{
   next=0;log='';lastId=-1
   constructor(){
     this.root.innerHTML=`<div id="shadow"></div><div id="impact"><div></div></div>
-      <div class="matchtime"><div id="blue"></div><div><strong id="timer"></strong><small id="goal"></small></div><div id="red"></div></div>
+      <div class="matchtime"><div class="seal">${icon('rank')}</div><div class="time"><strong id="timer"></strong><small id="goal"></small></div><div id="blue"></div><div id="red"></div></div>
       <div class="radar"><canvas id="radar" width="260" height="260"></canvas><div>Transfer Hall 08</div></div>
       <div id="feed"></div><div id="labels">${Array.from({length:7},(_,i)=>'<div id="player'+(i+1)+'"></div>').join('')}</div>
       <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
@@ -33,18 +33,31 @@ export class HUD{
     const a=m.me,c=this.map
     c.clearRect(0,0,260,260);c.save()
     c.translate(130,130);c.rotate(a.yaw);c.scale(7.25,7.25);c.translate(-a.x,-a.z)
-    c.fillStyle='#40525b85';c.fillRect(-18,-26,36,52)
-    c.strokeStyle='#d3dfe7ae';c.lineWidth=.18;c.strokeRect(-18,-26,36,52)
-    c.fillStyle='#ccd7d66b'
-    for(const b of cover)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+    c.fillStyle='#81998782';c.fillRect(-18,-26,36,52)
+    c.strokeStyle='#b0c7b939';c.lineWidth=.083
+    for(let x=-18;x<18;x+=4)for(let z=-26;z<26;z+=4)c.strokeRect(x,z,4,4)
+    c.strokeStyle='#deeed8b8';c.lineWidth=.26;c.strokeRect(-18,-26,36,52)
+    c.fillStyle='#1b2528d4'
+    for(const b of cover){
+      c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+      c.strokeRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+    }
     for(const b of m.players){
       if(!b.id||b.out)continue
       if(b.team!==a.team&&!m.echo&&!b.seen)continue
-      c.fillStyle=b.team===a.team?'#9ae5ff':'#ff8136'
-      c.beginPath();c.arc(b.x,b.z,b.team===a.team?.6:.7,0,Math.PI*2);c.fill()
+      if(b.team===a.team){
+        c.save();c.translate(b.x,b.z);c.rotate(-b.yaw)
+        c.fillStyle='#a4f89c';c.strokeStyle='#243828'
+        c.beginPath();c.moveTo(0,-1.1);c.lineTo(.73,.7);c.lineTo(0,.43);c.lineTo(-.73,.7);c.closePath();c.fill();c.stroke();c.restore()
+      }else{
+        c.fillStyle='#ff8136';c.beginPath();c.arc(b.x,b.z,.75,0,Math.PI*2);c.fill()
+      }
     }
     c.restore()
-    c.fillStyle='#d2f955';c.beginPath();c.moveTo(130,116);c.lineTo(140,139);c.lineTo(130,135);c.lineTo(120,139);c.fill()
+    c.fillStyle='#fff9d9';c.beginPath();c.moveTo(130,116);c.lineTo(140,139);c.lineTo(130,135);c.lineTo(120,139);c.fill()
+    const fade=c.createLinearGradient(0,130,0,15)
+    fade.addColorStop(0,'#ffffdf65');fade.addColorStop(1,'#ffffdf00')
+    c.fillStyle=fade;c.beginPath();c.moveTo(130,120);c.lineTo(21,10);c.lineTo(239,10);c.fill()
   }
   update(m:Match,v:View,locked:boolean){
     const a=m.me,s=m.p.settings,show=m.keys.has('Scoreboard')
@@ -56,7 +69,7 @@ export class HUD{
       setText('timer',clock(m.time))
       setText('goal','First to '+m.limit)
       for(const t of [0,1]){
-        const el=$(t?'red':'blue'),txt='<span>'+teams[t]+'</span><b>'+pad(m.scores[t])+'</b>'
+        const el=$(t?'red':'blue'),txt='<span>'+teams[t]+'</span><b>'+pad(m.scores[t])+'</b><i style="width:'+Math.max(.26,m.scores[t]/m.limit*6.5)+'rem"></i>'
         if(el.innerHTML!==txt)el.innerHTML=txt
       }
       if(show)$('board').innerHTML=table(m)
@@ -82,7 +95,7 @@ export class HUD{
     $('cross').hidden=!!a.out||!!m.charge
     $('cross').style.setProperty('--gap',4+(1-a.focus)*(4+a.speed*1.1+a.fire*4)+'px')
     $('mark').style.opacity=String(m.marker*9)
-    setText('tag',m.messageTime?'TAGGED  '+m.tagMessage.toUpperCase()+'   +100 XP':'')
+    setText('tag',m.messageTime?'+100 XP   /   '+m.tagMessage.toUpperCase()+' TAGGED':'')
     setText('hint',a.out?'':m.charge?'RECHARGING  '+Math.ceil(m.charge*10)/10+'s':!locked?'Click to capture mouse  /  Arrow keys to look':m.ammo[m.selected]<m.spec.capacity*.2?keyName(s.keys.Recharge)+'   RECHARGE':a.safe?'SPAWN SHIELD':'')
     setText('out',a.out?'Tagged by '+m.lastTagger+'   /   Returning in '+Math.ceil(a.out):'')
     setText('vitalText','SHIELD   '+Math.ceil(a.hp))

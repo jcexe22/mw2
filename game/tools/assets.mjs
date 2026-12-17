@@ -1,5 +1,6 @@
 // Bake the repeatable, non-musical warehouse ambience and film grain on the build host.
 import fs from 'node:fs'
+import {createHash} from 'node:crypto'
 import {deflateSync,crc32} from 'node:zlib'
 fs.mkdirSync('src/generated',{recursive:true})
 let seed=42188
@@ -27,3 +28,24 @@ for(let i=0;i<n;i++){
 fs.writeFileSync('src/generated/hall.wav',b)
 const license=['barlow','barlow-condensed','ibm-plex-mono','three'].map(name=>fs.readFileSync('node_modules/'+(name==='three'?'':'@fontsource/')+name+'/LICENSE','utf8')).join('\n\n')
 fs.writeFileSync('src/generated/notices.txt',license)
+// Download scanned material maps at build time. Never depend on other hosts while playing.
+const materials=JSON.parse(fs.readFileSync('tools/materials.json','utf8'))
+const digest=data=>createHash('sha256').update(data).digest('hex')
+fs.mkdirSync('src/generated/scans',{recursive:true})
+async function getMap({name,url,hash}){
+ const file='src/generated/scans/'+name
+ if(fs.existsSync(file)&&digest(fs.readFileSync(file))===hash)return
+ for(let attempt=1;attempt<=3;attempt++){
+   try{
+     const res=await fetch(url,{signal:AbortSignal.timeout(30000)})
+     if(!res.ok)throw new Error('Material host returned '+res.status)
+     const pixels=Buffer.from(await res.arrayBuffer())
+     if(digest(pixels)!==hash)throw new Error('Unexpected checksum for '+file)
+     fs.writeFileSync(file,pixels)
+     return
+   }catch(err){ if(attempt===3) throw err }
+ }
+}
+for(let j=0;j<materials.length;j+=3) await Promise.all(materials.slice(j,j+3).map(getMap))
+fs.appendFileSync('src/generated/notices.txt','\n\nPhotographic materials by Poly Haven (CC0)\n'+
+ ['concrete_floor_worn_001','concrete_wall_007','weathered_brown_planks','rusty_metal_04'].map(name=>'https://polyhaven.com/a/'+name).join('\n'))

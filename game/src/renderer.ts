@@ -47,6 +47,7 @@ export class View{
   quad=new T.Scene()
   orth=new T.OrthographicCamera(-1,1,1,-1,0,1)
   cacheDirty=true
+  materialsReady=false
   scale=1;fps=0;count=0;sample=0;running=false;adapt=1;slow=0;fast=0
   width=1;height=1
   glow=glowTexture()
@@ -66,13 +67,18 @@ export class View{
   ring=new T.Mesh(new T.RingGeometry(.976,1,80),new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.68,depthWrite:false}))
   mist=Array.from({length:32},()=>new T.Sprite(new T.SpriteMaterial({map:this.glow,transparent:true,depthWrite:false,color:0xbac4c9})))
   pos=new T.Vector3()
+  lastYaw=0
+  lastPitch=0
+  turnLag=0
+  pitchLag=0
+  daylight=0
   constructor(public p:Profile){
     const r=this.renderer
     r.autoClear=false;r.info.autoReset=false
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
     r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
     r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1
-    buildWarehouse(this.world)
+    void buildWarehouse(this.world,()=>{this.cacheDirty=true}).then(()=>{this.materialsReady=true})
     this.sun=this.world.children.find(o=>o instanceof T.DirectionalLight&&o.castShadow) as T.DirectionalLight
     this.ring.rotation.x=-Math.PI/2
     this.utility.add(this.puck,this.ring,...this.mist)
@@ -152,6 +158,9 @@ export class View{
     }
     r.clear();r.render(this.quad,this.orth);r.clearDepth()
     if(device>=0){
+      const [sky,key,edge]=this.display.children as T.Light[]
+      sky.intensity=1.65;key.intensity=3.4;edge.intensity=4.7
+      key.position.set(-3,4,2)
       if(this.itemId!==device){
         this.item?.dispose();this.item=createDevice(device,false);this.itemId=device;this.rot=0
         this.display.add(this.item.root)
@@ -189,6 +198,7 @@ export class View{
     this.hand?.dispose();this.hand=undefined;this.handId=-1
     this.sample=this.count=this.slow=this.fast=0
     this.camera.fov=this.p.settings.fov
+    this.lastPitch=m.me.pitch;this.lastYaw=m.me.yaw;this.turnLag=this.pitchLag=0
   }
   play(m:Match,dt:number){
     this.running=true
@@ -251,6 +261,25 @@ export class View{
     if(this.item)this.item.root.visible=false
     this.hand!.root.visible=true
     this.hand!.update(dt,a.speed,a.run,a.focus,a.fire,m.charge?1-m.charge/m.spec.recovery:0,m.swap)
+    // A short inertial follow-through independent of the camera / input path.
+    const follow=1-a.focus*.94
+    this.turnLag=clamp(this.turnLag*Math.exp(-dt*14)+a.yaw-this.lastYaw,-.15,.15)
+    this.pitchLag=clamp(this.pitchLag*Math.exp(-dt*14)+a.pitch-this.lastPitch,-.12,.12)
+    this.lastYaw=a.yaw;this.lastPitch=a.pitch
+    const mount=this.hand!.root
+    mount.position.x+=follow*(this.turnLag*.095+.017-.035*a.run)
+    mount.position.y-=follow*(this.pitchLag*.135+.006*a.vy+.029*Math.sin(Math.PI*a.land))
+    mount.rotation.z-=this.turnLag*.32*follow
+    mount.rotation.y-=this.turnLag*.31*follow
+    // Project the indoor sun ray through the pitched glazing over this point.
+    const roofX=Math.abs(a.x-.69*(13.16-y-.229*Math.abs(a.x-7)))
+    const lit=(roofX>1.34&&roofX<4.58)||(roofX>9.41&&roofX<13.29)||(a.x< -13&&Math.abs(a.z)<6.5)
+    this.daylight=damp(this.daylight,+lit,11,dt)
+    const [sky,key,edge]=this.display.children as T.Light[]
+    sky.intensity=.92+this.daylight*.5
+    key.position.set(-.69,1,-.46).transformDirection(c.matrixWorldInverse)
+    key.intensity=1.05+this.daylight*3.85
+    edge.intensity=1.1+this.daylight*.83
     r.clearDepth();r.render(this.display,this.itemCamera)
     this.hand!.root.visible=false
     if(this.item)this.item.root.visible=true

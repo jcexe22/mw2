@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {surfaces} from './env/surfaces'
 import {architecture} from './env/batch'
+import {streamMaps} from './env/scans'
+import {dress} from './env/details'
 
 type Cover={x:number,z:number,w:number,d:number,h:number}
 type Item=Cover & {kind:'freight'|'crates'|'drums'|'barrier', style:number}
@@ -28,7 +30,7 @@ for(const k of [-1,1]) {
 }
 export const cover:Cover[]=cargo.map(({x,z,w,d,h})=>({x,z,w,d,h}))
 
-export function buildWarehouse(scene:T.Scene):void {
+export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
   const {box,face,bar,tube,flush}=architecture(scene)
   const m=surfaces()
   const pi=Math.PI,H=pi/2,gray=0x6a7373,dark=0x363b39,cream=0xf9f5e7,
@@ -36,9 +38,9 @@ export function buildWarehouse(scene:T.Scene):void {
   const metal=m.steel
   const sunDir=new T.Vector3(-.69,1,-.46)
   scene.background=new T.Color(0xe9e6d4)
-  scene.fog=new T.FogExp2(0xb6c2c3,.018)
-  scene.add(new T.HemisphereLight(0xcadff8,0xac9681,2.55))
-  const sun=new T.DirectionalLight(0xffe7b8,4.55)
+  scene.fog=new T.FogExp2(0xc5c0ad,.0195)
+  scene.add(new T.HemisphereLight(0xd4e6ff,0xb59875,2.05))
+  const sun=new T.DirectionalLight(0xffe0a2,5.55)
   sun.name='Afternoon / terminal'
   sun.position.copy(sunDir).multiplyScalar(42)
   sun.castShadow=true
@@ -197,7 +199,7 @@ export function buildWarehouse(scene:T.Scene):void {
   // Cast concrete pilasters, rolled steel supports and the open truck bays
   const warm=new T.Color(1.4,1.32,1.1)
   const cold=new T.Color(1.05,1.21,1.34)
-  const glassLight=new T.Color(2.7,2.62,2.38)
+  const glassLight=new T.Color(1.97,1.92,1.65)
   for(const k of [-1,1]){
     const yaw=-k*H
     for(let i=0;i<8;i++){
@@ -439,9 +441,11 @@ export function buildWarehouse(scene:T.Scene):void {
     void main(){
       float f=smoothstep(0.,.36,min(p.x,1.-p.x))*smoothstep(.0,.85,p.y);
       f*=smoothstep(.2,3.,dist)*(1.-smoothstep(15.,34.,dist));
-      gl_FragColor=vec4(1.,.926,.781,.061*f);
+      gl_FragColor=vec4(1.,.926,.781,.092*f);
     }`
   })
   mist.forceSinglePass=true
   scene.add(new T.Mesh(geom,mist))
+  dress(scene)
+  return streamMaps(m,onMaterial)
 }

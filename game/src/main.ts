@@ -187,7 +187,7 @@ export async function boot(){
     return {x:a.x,y:a.y,z:a.z,yaw:a.yaw,pitch:a.pitch,crouch:a.crouch,focus:a.focus,device:m.device,
       ammo:m.ammo[m.selected],hp:a.hp,score:[...m.scores],elapsed:m.elapsed,time:m.time,fps:v.fps,
       draws:v.renderer.info.render.calls,triangles:v.renderer.info.render.triangles,scale:v.scale,locked:locked(),
-      utility:!!m.orb,charge:m.charge,paused:menu.page!=='game',bots:m.players.slice(1).map(b=>({x:b.x,z:b.z,tags:b.tags}))}
+      utility:!!m.orb,charge:m.charge,paused:menu.page!=='game',materialsReady:v.materialsReady,bots:m.players.slice(1).map(b=>({x:b.x,z:b.z,tags:b.tags}))}
   }
   Object.defineProperty(window,'shiftline',{value:inspect})
   const step=1/90
@@ -209,7 +209,7 @@ export async function boot(){
         v.play(m,Math.min(.1,delta))
         hud.update(m,v,locked())
       }
-    }else if(t-lastMenu>1000/30||!lastMenu){
+    }else if(menu.page!=='home'&&(t-lastMenu>1000/30||!lastMenu)){
       v.menu(Math.min(.066,(t-lastMenu)*.001),menu.page==='kits'?menu.inspect:-1)
       lastMenu=t
     }

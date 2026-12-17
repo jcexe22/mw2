@@ -170,7 +170,7 @@ export function surfaces(){
   }
   function cargo(blue:boolean) {
     const g=canvas(1024,512)
-    rect(g,blue?'#306278':'#b74723',0,0,1024,512)
+    rect(g,blue?'#405c67':'#984c36',0,0,1024,512)
     for(let i=0;i<25;i++){
       const x=12+40*i
       bands(g,x,10,40,492,['#00000009','#00000077','#0000004a','#0000004a','#0000004e','#ffffff48','#00000005','#00000000','#00000000'])
@@ -276,6 +276,14 @@ export function surfaces(){
   for(let i=0;i<15000;i++){
     rect(wear,'#000000b2',r()*1024,r()*1024,r()*8+1,r()*2+1)
   }
+  const windowPane=canvas(512)
+  rect(windowPane,'#c4cdc6',0,0,512,512)
+  weather(windowPane,.87)
+  for(let j=0;j<4;j++){
+    run(windowPane,0,j*128,512,80,99)
+    rect(windowPane,'#746f6561',0,j*128,512,5)
+    rect(windowPane,'#574d3e23',0,j*128+122,512,6)
+  }
   return {
     wall:concrete(true),ground:concrete(false),sheet:sheet(),steel:steel(),cargo:[cargo(false),cargo(true)],
     wood:wood(),sign:material(decals),lightMap:mapped(lamp),
@@ -283,7 +291,7 @@ export function surfaces(){
     ao:new T.MeshBasicMaterial({map:mapped(ao),depthWrite:false,transparent:true,opacity:.8}),
     wear:new T.MeshLambertMaterial({map:mapped(wear),depthWrite:false,transparent:true}),
     bright:new T.MeshBasicMaterial({vertexColors:true}),
-    glass:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+    glass:new T.MeshBasicMaterial({map:mapped(windowPane),vertexColors:true,side:T.DoubleSide})
   }
 }
 

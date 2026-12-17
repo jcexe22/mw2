@@ -1,0 +1,7 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+public/generated/
+*.log
+src/generated/

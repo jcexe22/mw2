@@ -1,0 +1,27 @@
+{
+  "name": "shiftline",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "assets": "node tools/assets.mjs",
+    "dev": "npm run assets && vite --host 127.0.0.1",
+    "build": "npm run assets && tsc --noEmit && vite build --base=./ && node tools/measure.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.5",
+    "@fontsource/barlow-condensed": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/three": "0.180.0",
+    "esbuild": "^0.27.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

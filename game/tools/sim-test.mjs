@@ -34,7 +34,12 @@ function fixture(p=createProfile(),solo=true){
   const sounds=[], notices=[]
   const audio={listener(){},play(...args){sounds.push(args)}}
   const game=new Match(p,audio,notice=>notices.push(notice))
-  if(solo)for(const other of game.players.slice(1))other.out=999
+  // The isolated movement and pulse fixtures test the straight line down X=0.
+  // Full rounds below use the actual spawn beside the stack.
+  if(solo){
+    game.me.x=0
+    for(const other of game.players.slice(1))other.out=999
+  }
   function advance(seconds,hz=60){
     for(let i=0;i<Math.round(seconds*hz);i++)game.tick(1/hz)
   }

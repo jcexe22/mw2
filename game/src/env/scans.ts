@@ -1,12 +1,12 @@
 import * as T from 'three'
 import type {surfaces} from './surfaces'
-const urls=import.meta.glob<string>('../generated/scans/*.jpg',{eager:true,query:'?url',import:'default'})
-const loader=new T.TextureLoader()
 const waitForFrame=()=>new Promise<void>(r=>requestAnimationFrame(()=>r()))
 
 // Keep procedural maps active until each material has all its channels ready.
 // Use the scan as albedo and blend the existing stencils and marks in UV space.
 export async function streamMaps(m:ReturnType<typeof surfaces>,done:()=>void){
+  const urls=import.meta.glob<string>('../generated/scans/*.jpg',{eager:true,query:'?url',import:'default'})
+  const loader=new T.TextureLoader()
   const groups:[T.MeshStandardMaterial,string,number,number,number][]=[
     [m.ground,'concrete_floor_worn_001',.75,.57,.65],
     [m.wood,'weathered_brown_planks',.81,.69,.83],

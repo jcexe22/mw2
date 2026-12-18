@@ -36,7 +36,7 @@ const entry=html.match(/src="(\.\/assets\/index-[^"]+\.js)"/)?.[1]
 assert.ok(entry&&existsSync(join('dist',entry)),'Missing relative entry point')
 for(const file of files.filter(x=>x.endsWith('.css')||x.endsWith('.js'))){
   const str=readFileSync(join(dist,file),'utf8')
-  for(const m of str.matchAll(/["'(](?:\.\/)?(?:assets\/)?([a-zA-Z0-9_-]+-[\w-]{8}\.(?:js|css|glb|jpg|png|woff2?|wav))["')]/g)){
+  for(const m of str.matchAll(/["'(](?:\.\/)?(?:assets\/)?([a-zA-Z0-9_-]+-[\w-]{8}\.(?:js|css|glb|jpg|png|webp|woff2?|wav))["')]/g)){
     assert.ok(files.includes(m[1]),'Missing production asset '+m[1])
   }
 }

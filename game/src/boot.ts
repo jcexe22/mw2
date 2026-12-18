@@ -6,7 +6,11 @@ export async function stage(label:string, pct:number) {
 }
 async function start() {
   try {
-    if (!document.createElement('canvas').getContext('webgl2')) throw Error('WebGL 2 is unavailable. Open in a browser with hardware acceleration and WebGL 2 support.')
+    if (!document.createElement('canvas').getContext('webgl2')) {
+      const {compatibility}=await import('./compatibility')
+      compatibility(loader)
+      return
+    }
     await stage('LOADING TRANSFER HALL 08',20)
     const app=await import('./main')
     await app.boot()

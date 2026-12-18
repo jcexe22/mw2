@@ -226,3 +226,29 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
   await screen('home')
   expect(errors).toEqual([])
 })
+
+test('Preview is available when a browser cannot create WebGL 2', async({page},info)=>{
+  const requests:string[]=[]
+  page.on('request',r=>requests.push(r.url()))
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(this:HTMLCanvasElement,kind:string,...args:unknown[]){
+      if(kind==='webgl2')return null
+      return Reflect.apply(original,this,[kind,...args])
+    } as typeof original
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:'WebGL 2 is unavailable'})).toBeVisible()
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  const photo=page.getByRole('img',{name:/Transfer Hall 08/})
+  await photo.evaluate((el:HTMLImageElement)=>el.decode())
+  await page.screenshot({path:info.outputPath('compat.png')})
+  await button('View screenshots').click()
+  await button('Next screenshot').click()
+  await expect(photo).toHaveAttribute('alt',/Loading bay/)
+  await page.keyboard.press('ArrowRight')
+  await expect(photo).toHaveAttribute('alt',/Dispatch lane/)
+  await page.keyboard.press('Escape')
+  await expect(button('Retry')).toBeVisible()
+  expect(requests.some(url=>/\.glb$|\/main-.*\.js$/.test(url))).toBe(false)
+})

@@ -40,6 +40,22 @@ export function architecture(scene:T.Scene) {
     rot.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'))
     append(quad,m,c,x,y,z,w,h,1,u,v,offset)
   }
+  // The repeated folds of a pressed panel change its silhouette at a grazing angle.
+  // Keep continuous decal UVs across the crests and valleys.
+  const folded=new T.PlaneGeometry(1,1,100,1)
+  const verts=folded.getAttribute('position')
+  for(let i=0;i<verts.count;i++){
+    const j=i%101
+    const u=((j>>2)*40+[12,17,31,36][j%4])/1024
+    const t=j===0?0:j===100?1:u
+    verts.setXYZ(i,(t-.5)*5.88,verts.getY(i)*2.39,j%4===1||j%4===2?-.021:.016)
+    folded.attributes.uv.setX(i,t)
+  }
+  folded.computeVertexNormals()
+  function cladding(m:T.Material,x:number,y:number,z:number,yaw:number){
+    rot.setFromEuler(euler.set(0,yaw,0))
+    append(folded,m,0xffffff,x,y,z,1,1,1,1,1)
+  }
   function along(g:T.BufferGeometry,m:T.Material,c:Shade,a:Point,b:Point,w:number,d:number) {
     p.set(b[0]-a[0],b[1]-a[1],b[2]-a[2])
     const l=p.length()
@@ -50,6 +66,7 @@ export function architecture(scene:T.Scene) {
     along(cube,m,c,a,b,w,d)
   }
   function tube(m:T.Material,c:Shade,a:Point,b:Point,r:number,sides=10){
+    if(sides===10&&r<.05)sides=6
     if(!pipes.has(sides))pipes.set(sides,new T.CylinderGeometry(1,1,1,sides))
     along(pipes.get(sides)!,m,c,a,b,r,r)
   }
@@ -70,6 +87,6 @@ export function architecture(scene:T.Scene) {
     }
     streams.clear()
   }
-  return {box,face,tube,bar,flush}
+  return {box,face,tube,bar,flush,cladding}
 }
 

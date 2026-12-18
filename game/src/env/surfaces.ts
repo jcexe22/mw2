@@ -85,7 +85,7 @@ export function surfaces(){
     g.fillStyle=a;g.fillRect(x,y,w+.25,h)
   }
   function text(g:Brush,msg:string,x:number,y:number,size:number,c:string){
-    g.font='900 '+size+'px Impact, "Arial Black", sans-serif';g.fillStyle=c;g.fillText(msg,x,y)
+    g.font='700 '+size+'px "Barlow Condensed", Impact, sans-serif';g.fillStyle=c;g.fillText(msg,x,y)
   }
   function material(g:Brush,bump=0,metalness=0) {
     const map=mapped(g)
@@ -170,16 +170,19 @@ export function surfaces(){
   }
   function cargo(blue:boolean) {
     const g=canvas(1024,512)
-    rect(g,blue?'#405c67':'#984c36',0,0,1024,512)
+    rect(g,blue?'#48616a':'#98573d',0,0,1024,512)
+    const stain=g.createLinearGradient(0,0,0,512)
+    stain.addColorStop(0,'#170f0a87');stain.addColorStop(.1,'#6345340d');stain.addColorStop(.69,'#2815050d');stain.addColorStop(1,'#24140794')
+    g.fillStyle=stain;g.fillRect(0,0,1024,512)
     for(let i=0;i<25;i++){
       const x=12+40*i
-      bands(g,x,10,40,492,['#00000009','#00000077','#0000004a','#0000004a','#0000004e','#ffffff48','#00000005','#00000000','#00000000'])
+      bands(g,x,10,40,492,['#10070009','#10070033','#210c0020','#210c0020','#210c0020','#ffffff28','#00000005','#00000000','#00000000'])
       rect(g,'#30231569',x+4,10,20,6);rect(g,'#ffe0a44d',x+4,496,20,4)
     }
     const c='#fffbe8ce'
     g.save();g.translate(82,170);g.transform(.94,0,-.18,1,0,0)
     for(let i=0;i<3;i++) rect(g,c,i*31,-81,22,80)
-    text(g,blue?'BALTIC':'KOVAN',112,0,103,c);g.restore()
+    text(g,blue?'BALTIC':'KOVAN',112,0,116,c);g.restore()
     text(g,blue?'NORTH  MARITIME  GROUP':'FREIGHT  SERVICES',182,210,22,c)
     text(g,blue?'BTNU  520916  8':'KVNU  740611  3',721,60,27,c)
     text(g,'22G1',721,92,26,c)
@@ -188,8 +191,15 @@ export function surfaces(){
       run(g,0,0,1024,450,360)
       g.translate(1024,512);g.rotate(Math.PI)
     }
-    weather(g)
-    return material(g,.2,.15)
+    for(let i=0;i<4200;i++){
+      const x=Math.floor(25*r())*40+12+(r()<.5?1:23)+r()*7
+      const y=r()<.65?r()**3*475:512-r()**3*195
+      const w=1+r()**4*3,h=1+r()**5*18
+      rect(g,'#e1ccb454',x+.6,y+1,w,h)
+      rect(g,i%2?'#4c2119a3':'#35251ca2',x,y,w,h)
+    }
+    weather(g,.58)
+    return material(g,.042,.21)
   }
   function wood(){
     const g=canvas(512)
@@ -219,10 +229,14 @@ export function surfaces(){
     decals.lineTo(i+310,768);decals.lineTo(i+190,768);decals.fill()
   }
   weather(decals,.92)
+  for(let i=0;i<6800;i++){
+    const x=r()*1024,y=(r()<.5?768+r()**3*243:1024-r()**3*237)
+    rect(decals,i%2?'#665945a8':'#918577b8',x,y,r()*12+1,r()**4*17+1)
+  }
   const paint=canvas(512)
-  rect(paint,'#efb946',0,0,512,512)
+  rect(paint,'#d2a355',0,0,512,512)
   paint.globalCompositeOperation='destination-out'
-  for(let i=0;i<11000;i++){
+  for(let i=0;i<14900;i++){
     const y=r()**2*258
     rect(paint,'#000000ee',r()*512,r()<.5?y:512-y,1+r()**6*10,1+r()**6*33)
   }
@@ -277,7 +291,25 @@ export function surfaces(){
     rect(wear,'#000000b2',r()*1024,r()*1024,r()*8+1,r()*2+1)
   }
   const windowPane=canvas(512)
-  rect(windowPane,'#c4cdc6',0,0,512,512)
+  rect(windowPane,'#a0afa9',0,0,512,512)
+  // Salt, putty and condensation around individual wire-glass panes.
+  for(let j=0;j<4;j++)for(let i=0;i<7;i++){
+    const x=i*512/7,y=j*128
+    rect(windowPane,['#abb8bc','#72888e','#bfbfb1','#96a8aa','#c3c8c6','#8b9e9d'][r()*6|0],x,y,74,128)
+    const mist=windowPane.createLinearGradient(x,y,x+10,y+128)
+    mist.addColorStop(0,'#362e2687');mist.addColorStop(.14,'#6c614b11')
+    mist.addColorStop(.63,'#f5f3d230');mist.addColorStop(1,'#57422d75')
+    windowPane.fillStyle=mist;windowPane.fillRect(x,y,74,128)
+    for(let k=0;k<8;k++)rect(windowPane,'#443e302c',x+k,y,1,128)
+  }
+  // Woven canvas uses the same grain for albedo and surface normals.
+  const textile=canvas(512)
+  rect(textile,'#f5f2ec',0,0,512,512)
+  for(let i=0;i<512;i+=3){
+    rect(textile,'#57534528',i,0,1,512);rect(textile,'#342d2424',0,i,512,1)
+  }
+  run(textile,0,0,512,168,57);weather(textile,.88)
+  const cloth=material(textile);cloth.normalMap=relief(textile,.09)
   weather(windowPane,.87)
   for(let j=0;j<4;j++){
     run(windowPane,0,j*128,512,80,99)
@@ -285,7 +317,7 @@ export function surfaces(){
     rect(windowPane,'#574d3e23',0,j*128+122,512,6)
   }
   return {
-    wall:concrete(true),ground:concrete(false),sheet:sheet(),steel:steel(),cargo:[cargo(false),cargo(true)],
+    canvas:cloth,wall:concrete(true),ground:concrete(false),sheet:sheet(),steel:steel(),cargo:[cargo(false),cargo(true)],
     wood:wood(),sign:material(decals),lightMap:mapped(lamp),
     line:new T.MeshLambertMaterial({map:mapped(paint),alphaTest:.45,vertexColors:true}),
     ao:new T.MeshBasicMaterial({map:mapped(ao),depthWrite:false,transparent:true,opacity:.8}),

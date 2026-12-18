@@ -1,7 +1,7 @@
 const loader = document.querySelector<HTMLElement>('#loader')!
 export async function stage(label:string, pct:number) {
   loader.querySelector('i')!.style.width = pct+'%'
-  loader.querySelector('span')!.textContent=label
+  loader.querySelector('#stage')!.textContent=label
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,5)))
 }
 async function start() {

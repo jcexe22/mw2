@@ -35,6 +35,15 @@ fs.mkdirSync('src/generated/scans',{recursive:true})
 async function getMap({name,url,hash}){
  const file='src/generated/scans/'+name
  if(fs.existsSync(file)&&digest(fs.readFileSync(file))===hash)return
+ // Pages already stores the exact source JPEGs. Prefer verified local bytes
+ // so a build from a clean checkout doesn't depend on a third-party CDN.
+ if(fs.existsSync('../assets')){
+   for(const candidate of fs.readdirSync('../assets')){
+     if(!candidate.startsWith(name.slice(0,-4)+'-')||!candidate.endsWith('.jpg'))continue
+     const bytes=fs.readFileSync('../assets/'+candidate)
+     if(digest(bytes)===hash){fs.writeFileSync(file,bytes);return}
+   }
+ }
  for(let attempt=1;attempt<=3;attempt++){
    try{
      const res=await fetch(url,{signal:AbortSignal.timeout(30000)})
@@ -49,3 +58,4 @@ async function getMap({name,url,hash}){
 for(let j=0;j<materials.length;j+=3) await Promise.all(materials.slice(j,j+3).map(getMap))
 fs.appendFileSync('src/generated/notices.txt','\n\nPhotographic materials by Poly Haven (CC0)\n'+
  ['concrete_floor_worn_001','concrete_wall_007','weathered_brown_planks','rusty_metal_04'].map(name=>'https://polyhaven.com/a/'+name).join('\n'))
+await import('./bake.mjs')

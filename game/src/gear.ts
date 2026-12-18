@@ -35,6 +35,8 @@ const catalogue: Spec[] = [
 export const gear = catalogue.map(([name,level,power,rate,capacity,recovery,spread,reach,color],id) =>
   ({name,category:classes[Math.floor(id/3)],level,power,rate,capacity,recovery,spread,reach,color}))
 
+// Restrained enamel codes on the period optical equipment.
+const enamel=['#c6a25d','#889888','#aa7045','#bd974d','#849395','#a36d52']
 const halfPi = Math.PI/2, tau = 2*Math.PI
 type Vec3 = [number,number,number]
 type Tint = string | number
@@ -126,6 +128,19 @@ function surfaces(){
         c.fill()
       }
     }
+    if(cloth){
+      // Irregular canvas print with a fine woven top layer.
+      for(let i=0;i<90;i++){
+        c.fillStyle=['#383f3238','#67633623','#2e2b2039','#b9a99147'][i%4]
+        const x=r()*512,y=r()*512
+        c.beginPath()
+        for(let j=0;j<28;j++){
+          const t=tau*j/28,d=19+35*r()
+          c.lineTo(x+Math.cos(t)*d*1.6,y+Math.sin(t)*d)
+        }
+        c.fill()
+      }
+    }
     const t=map(c)
     t.wrapS=t.wrapT=T.RepeatWrapping
     if(cloth){fabric=t;weave=relief(c,.005)}
@@ -145,11 +160,11 @@ function label(id:number) {
   c.fillStyle='#292d2c'
   c.fillRect(0,0,512,224)
   c.globalAlpha=.65
-  c.fillStyle=g.color
+  c.fillStyle=enamel[id%6]
   c.fillRect(12,13,488,43)
   c.fillStyle='#111618'
   c.font='900 32px Arial, sans-serif'
-  c.fillText('SL  /  OPTICAL',23,46)
+  c.fillText('SL  /  FIELD OPTICS',23,46)
   for(let x=325;x<480;x+=32){
     c.beginPath()
     c.moveTo(x,13)
@@ -163,7 +178,7 @@ function label(id:number) {
   c.font='700 65px Arial, sans-serif'
   c.fillText(g.name.toUpperCase(),16,133,472)
   c.font='bold 33px monospace'
-  c.fillText('UNIT    '+(1008+id*3)+'-B',13,199)
+  c.fillText('04    '+(1008+id*3)+'-B',13,199)
   for(let x=322;x<499;x+=5+((x*23)%5)) c.fillRect(x,164,1+(x*7)%5,38)
   c.strokeStyle='#b8b49a';c.lineWidth=2;c.strokeRect(4,4,504,216)
   for(let i=0;i<3100;i++){
@@ -211,7 +226,10 @@ class Assembly {
     this.parts[finish].push(g)
   }
   plate(size:Vec3, at:Vec3, tint:Tint, radius=.002, rotation:Vec3=zero, finish:Finish='shell'){
-    this.add(new RoundedBoxGeometry(...size,1,radius),at,tint,rotation,finish)
+    // Thin stitch and fastener plates read as single straight edges on screen.
+    const small=Math.min(...size)<.0045&&Math.max(...size)<.1
+    const part=small?new T.BoxGeometry(...size):new RoundedBoxGeometry(...size,1,radius)
+    this.add(part,at,tint,rotation,finish)
   }
   profile(outline:number[][], width:number, x:number, tint:Tint, bevel=.003, finish:Finish='shell'){
     const shape = new T.Shape(outline.map(p=>new T.Vector2(-p[0],p[1])))
@@ -226,7 +244,7 @@ class Assembly {
   }
   path(points:Vec3[], radius:number, tint:Tint, finish:Finish='shell'){
     const line = new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
-    this.add(new T.TubeGeometry(line,Math.max(points.length*3,10),radius,8,false),zero,tint,zero,finish)
+    this.add(new T.TubeGeometry(line,Math.max(points.length*2,9),radius,radius<.003?5:8,false),zero,tint,zero,finish)
   }
   bead(at:Vec3,scale:Vec3,tint:Tint,rot:Vec3=zero,finish:Finish='cloth'){
     const geo=new T.SphereGeometry(1,12,8)
@@ -244,16 +262,16 @@ class Assembly {
   }
 }
 
-const charcoal=0x242d31, black=0x101519, iron=0x4b575a, alloy=0x9ca2a0, rubber=0x28292a
+const charcoal=0x30312c, black=0x151817, iron=0x555752, alloy=0x9ca2a0, rubber=0x28292a
 const paints=[
-  0x827b63,0x44565b,0x75796d,
+  0x575943,0x44565b,0x75796d,
   0x626b55,0x778386,0x8a6045,
   0x65767c,0x8b8571,0x7b4e3d,
   0x675b4d,0x885945,0x606d78,
   0x777859,0x99744a,0x566d69,
   0x748286,0x887d67,0x855b49,
   0x756d5c,0x536261,0x696b5e,
-  0x426965,0x665e70,0x745646,
+  0x3f514c,0x55584f,0x745646,
 ]
 
 function buildChassis(id:number, group:T.Group, sticker:T.Texture) {
@@ -261,7 +279,7 @@ function buildChassis(id:number, group:T.Group, sticker:T.Texture) {
   const compact=c===2, heavy=c===4, long=c===5
   const f=[.32,.224,.142,.28,.34,.436,.375,.286][c]+[0,.018,-.016][v]
   const back=[.252,.192,.143,.235,.266,.26,.245,.23][c]-[0,.014,.008][v]
-  const w=heavy?.063:compact?.043:c===3?.058:.052, paint=paints[id], accent=g.color
+  const w=heavy?.063:compact?.043:c===3?.058:.052, paint=paints[id], accent=enamel[id%6]
   const h=heavy?.062:compact?.043:.053
   const to=-f*(c===7?.52:long?.49:.79), cap=back-.062
   const mount=compact?.054:.094
@@ -342,7 +360,7 @@ function buildChassis(id:number, group:T.Group, sticker:T.Texture) {
   b.disc([0,.002,depth-hood/2],r*.84,.004,alloy)
   b.disc([0,.002,depth-hood/2-.001],r*.74,.005,0x183d46)
   b.band([0,.002,depth-hood/2-.004],r*.55,.003,accent,zero,'light')
-  b.disc([0,.002,depth-hood/2-.005],r*.21,.003,0xe8fdff,X,'light')
+  b.disc([0,.002,depth-hood/2-.005],r*.21,.003,0x737e79,X,'light')
   if(v===2){
     for(const s of [-1,1]){
       b.profile([[depth-.028,-r*.63],[depth+.025,-r],[depth+.047,r*.78],[depth-.019,r*.73]],.01,s*(r+.006),paint,.003)
@@ -453,18 +471,49 @@ function buildChassis(id:number, group:T.Group, sticker:T.Texture) {
       bolt(s*(x+.005),eye-.016,windowZ,s)
     }
   }
-  // Slanted status console is readable from the player's viewpoint.
+  // Sealed analogue battery meter with a printed dial and a pivoting pointer.
   const meterZ=compact?.058:cap-.043
-  const t=.61
-  b.plate([.071,.025,.05],[0,top-.005,meterZ+.001],rubber,.003)
-  b.plate([.083,.048,.036],[0,top+.011,meterZ],paint,.006,[-t,0,0])
-  b.plate([.072,.031,.006],[0,top+.022,meterZ+.016],black,.003,[-t,0,0])
-  for(let j=0;j<8;j++) b.plate([.005,.015,.002],[(j-3.5)*.008,top+.025,meterZ+.019],j===7?alloy:accent,.0008,[-t,0,0],j===7?'steel':'light')
-  for(const s of [-1,1]){
-    b.disc([s*.045,top+.008,meterZ],.014,.012,iron,Z)
-    bolt(s*.051,top+.008,meterZ,s,.008)
+  const meter=new T.Group()
+  meter.position.set(0,top+.011,meterZ);meter.rotation.x=-.62
+  group.add(meter)
+  b.plate([.074,.021,.054],[0,top-.006,meterZ+.001],rubber,.003)
+  b.plate([.086,.052,.037],[0,top+.011,meterZ],paint,.006,[-.62,0,0])
+  const gauge=makeCanvas(512,256)
+  gauge.fillStyle='#282a24';gauge.fillRect(0,0,512,256)
+  gauge.fillStyle='#b0a688';gauge.fillRect(11,13,490,230)
+  gauge.fillStyle='#e5dfbd';gauge.fillRect(18,20,476,215)
+  gauge.fillStyle='#3a3a31';gauge.font='700 38px Arial'
+  gauge.fillText('CELL',202,152)
+  gauge.font='700 29px monospace';gauge.fillText('E',49,196);gauge.fillText('F',436,196)
+  gauge.fillStyle='#a23516';gauge.fillRect(38,206,69,15)
+  for(let i=0;i<=24;i++){
+    gauge.save();gauge.translate(256,304);gauge.rotate((i/24-.5)*1.69)
+    gauge.fillStyle=i<4?'#a23516':'#242725'
+    gauge.fillRect(-3,-259,i%6===0?9:5,i%6===0?49:24)
+    gauge.restore()
   }
-  return {b,f,eye,w,mount}
+  for(const x of [28,484])for(const y of [29,226]){
+    gauge.fillStyle='#646254';gauge.fillRect(x-6,y-6,12,12)
+  }
+  const dial=map(gauge)
+  const face=new T.Mesh(new T.PlaneGeometry(.073,.0365),new T.MeshStandardMaterial({map:dial,roughness:.45,metalness:.09}))
+  face.position.z=.0188
+  const pivot=new T.Group()
+  pivot.position.set(0,-.016,.0191)
+  const cursor=new T.Mesh(new T.PlaneGeometry(.0016,.025),new T.MeshBasicMaterial({color:0x912c17}))
+  cursor.position.y=.0125
+  pivot.add(cursor);meter.add(face,pivot)
+  // Ribbed insulator and a small fabric-wrapped signal lead.
+  for(const side of [-1,1]){
+    b.disc([side*.045,top+.008,meterZ],.014,.012,iron,Z)
+    bolt(side*.051,top+.008,meterZ,side,.008)
+    for(let i=0;i<5;i++)b.plate([.009,.003,.022],[side*.04,top-.001+.005*i,meterZ+.018-.003*i],rubber,.001,[-.62,0,0])
+  }
+  if(!compact){
+    b.path([[-w-.006,.046,cap-.019],[-w-.018,.069,cap-.027],[-w-.03,.073,cap-.075],[-w-.02,.051,cap-.115],[-w-.012,.042,cap-.131]],.004,0x262720,'cloth')
+    for(let i=0;i<3;i++)b.plate([.016,.009,.028],[-w+.008,.052,cap-.043-.039*i],0x383a35,.002)
+  }
+  return {b,f,eye,w,mount,pivot,dial}
 }
 
 // A curved taper keeps sleeve folds perpendicular to the forearm, including
@@ -474,7 +523,7 @@ function sleeve(b:Assembly, from:Vec3, to:Vec3, side:number){
   const axis=end.clone().sub(start).normalize()
   const u=axis.clone().cross(new T.Vector3(0,1,0)).normalize()
   const v=axis.clone().cross(u)
-  const cloth=0x676a5e
+  const cloth=0x686651
   const bands=[
     [0,.082],[.12,.088],[.23,.074],[.27,.073],[.32,.084],[.37,.071],
     [.413,.075],[.44,.072],[.467,.062],[.512,.073],[.56,.065],[.59,.066],
@@ -586,17 +635,17 @@ export function createDevice(id:number, hands:boolean){
   root.name=g.name
   root.add(body)
   const sticker=label(id)
-  const {b,f,eye,w,mount}=buildChassis(id,body,sticker)
-  const lights=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+  const {b,f,eye,w,mount,pivot,dial}=buildChassis(id,body,sticker)
+  const lights=new T.MeshStandardMaterial({vertexColors:true,map:wear,roughness:.64,metalness:.17})
   const mats={
-    shell:new T.MeshStandardMaterial({vertexColors:true,map:wear,normalMap:etch,roughness:.7,metalness:.27}),
-    steel:new T.MeshStandardMaterial({vertexColors:true,map:wear,normalMap:etch,roughness:.48,metalness:.46}),
+    shell:new T.MeshStandardMaterial({vertexColors:true,map:wear,normalMap:etch,roughness:.62,metalness:.21}),
+    steel:new T.MeshStandardMaterial({vertexColors:true,map:wear,normalMap:etch,roughness:.43,metalness:.57}),
     cloth:new T.MeshStandardMaterial({vertexColors:true,map:fabric,normalMap:weave,roughness:.96,metalness:0}),
     light:lights,
   }
   if(hands) addHands(b,w,f,mount,id)
   b.finish(body,mats)
-  const glow=new T.Sprite(new T.SpriteMaterial({map:flare,color:g.color,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
+  const glow=new T.Sprite(new T.SpriteMaterial({map:flare,color:0xffdb9c,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
   glow.position.set(0,.018,-f-.039)
   glow.visible=false
   if(hands) body.add(glow)
@@ -610,30 +659,33 @@ export function createDevice(id:number, hands:boolean){
   let time=0,phase=0,walking=0
   const scale=family===2?.86:family===4?1.06:1
   const roll=[-.072,-.035,-.098][trim]
-  function update(dt:number,speed:number,sprint:number,aim:number,fire:number,recovery:number,swap:number){
+  let shown=1
+  function update(dt:number,speed:number,sprint:number,aim:number,fire:number,recovery:number,swap:number,remaining=1,motion=1){
+    shown=T.MathUtils.damp(shown,remaining,17,dt)
+    pivot.rotation.z=(.5-shown)*1.73
     time+=dt
     const pulse=Math.sin(Math.PI*recovery)
-    lights.color.setScalar((.67-pulse*.46)*(1+fire*2)+.04*Math.sin(time*(3+trim)))
+    lights.color.setScalar(.69)
     if(!hands) return
     const kick=fire*fire
     glow.visible=kick>.014
-    glow.material.opacity=Math.min(1,kick*1.5)
-    glow.scale.setScalar((.16+.21*kick)*scale)
+    glow.material.opacity=Math.min(.45,kick*.55)
+    glow.scale.setScalar((.09+.09*kick)*scale)
     const free=1-aim
     walking=T.MathUtils.damp(walking,Math.min(1,speed/4),13,dt)
-    phase+=dt*(speed*1.7+4.5)
-    const stride=Math.sin(phase)*walking, bounce=Math.cos(phase*2)*walking
-    const breathing=Math.sin(time*1.92)
+    phase+=dt*speed*1.11
+    const stride=Math.sin(phase)*walking*motion, bounce=Math.cos(phase*2)*walking*motion
+    const breathing=Math.sin(time*1.92)*motion
     const dip=pulse*pulse
-    const rise=kick*(.007+g.power*.00011)
+    const rise=motion*kick*(.007+g.power*.00011)
     root.position.set(
-      free*(.178*scale+stride*(.009+.011*sprint)+.002*Math.cos(time*1.35))-.052*sprint-.025*dip+.095*swap,
-      -eye+free*(eye-.187*scale+.0026*breathing+bounce*(.006+.004*sprint))-sprint*.087+rise-.074*dip-.32*swap,
-      -.47+.055*(family===2?1:0)-.036*aim+.021*sprint+.014*stride*free+.018*kick+.059*dip+.10*swap,
+      free*(.175*scale+stride*(.009+.011*sprint)+.002*Math.cos(time*1.35)*motion)-.052*sprint-.025*dip+.095*swap,
+      -eye+free*(eye-.185*scale+.0026*breathing+bounce*(.006+.004*sprint))-sprint*.087+rise-.074*dip-.32*swap,
+      -.485+.055*(family===2?1:0)-.036*aim+.021*sprint+.014*stride*free+.018*kick+.059*dip+.10*swap,
     )
     root.rotation.set(
       free*(.102+.007*bounce+.005*breathing)+rise*1.9-.036*sprint+.16*dip-.49*swap,
-      free*(.228+.018*stride)+sprint*.49+dip*(.22+trim*.054)-swap*.32,
+      free*(.194+.018*stride)+sprint*.49+dip*(.22+trim*.054)-swap*.32,
       free*(roll+.015*stride)-.43*sprint-(.73+trim*.09)*dip-.18*swap+rise*.4,
       'YXZ',
     )
@@ -649,7 +701,7 @@ export function createDevice(id:number, hands:boolean){
     })
     for(const m of materials) m.dispose()
     glow.material.dispose()
-    sticker.dispose()
+    sticker.dispose();dial.dispose()
   }
   update(0,0,0,0,0,0,0)
   return {root,update,dispose}

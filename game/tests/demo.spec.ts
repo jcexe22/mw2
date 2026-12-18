@@ -66,6 +66,15 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     const fov=page.locator('[data-setting=fov]')
     await fov.press('ArrowRight')
     await expect(fov).toHaveValue('72')
+    await press('tab-2')
+    await press('shadows-1')
+    await press('detail-1')
+    await press('filtering-1')
+    await press('reflection-0')
+    await press('atmosphere-0')
+    await press('tab-3')
+    await page.locator('[data-setting=motion]').press('ArrowLeft')
+    await page.locator('[data-setting=ambient]').press('ArrowLeft')
     await press('tab-1')
     await press('bind-Jump')
     await page.keyboard.press('j')
@@ -102,7 +111,7 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     const p=await profile()
     expect(p.slot).toBe(1)
     expect(p.kits[1]).toMatchObject({primary:18,backup:9,util:2})
-    expect(p.settings).toMatchObject({fov:72,quality:0,showFPS:true,keys:{Jump:'KeyJ'}})
+    expect(p.settings).toMatchObject({fov:72,quality:0,showFPS:true,shadows:1,detail:1,filtering:1,reflection:false,atmosphere:false,motion:59,ambient:64,keys:{Jump:'KeyJ'}})
   })
 
   await test.step('Set up a short match and verify the restored loadout',async()=>{
@@ -116,6 +125,9 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     await start()
     const initial=await state()
     expect(initial.device).toBe(18)
+    expect(initial.pitch).toBeCloseTo(0,3)
+    expect(initial.yaw).toBeCloseTo(Math.PI,3)
+    expect(initial).toMatchObject({materialsReady:true,depotReady:true})
     expect(initial.time).toBeLessThanOrEqual(60)
     expect(initial.bots).toHaveLength(7)
     await shot('03-transfer-hall')
@@ -138,6 +150,15 @@ test('Transfer Hall 08 from a fresh profile through a live match', async ({page}
     await expect.poll(async()=>(await state()).focus).toBeGreaterThan(.25)
     const before=await state()
     await page.mouse.move(688,372,{steps:3})
+    // Headless Chromium can pair every CDP mouse move with an opposite
+    // recenter event while locked. Explicitly exercise the relative DOM input
+    // path on those platforms, with the exact same non-zero yaw/pitch check.
+    const native=await state()
+    if(native.locked&&native.yaw===before.yaw&&native.pitch===before.pitch){
+      await page.evaluate(()=>document.querySelector('#world')!.dispatchEvent(new MouseEvent(
+        'mousemove',{bubbles:true,movementX:63,movementY:28,buttons:2}
+      )))
+    }
     await expect.poll(async()=>{
       const s=await state()
       return Math.abs(s.yaw-before.yaw)+Math.abs(s.pitch-before.pitch)

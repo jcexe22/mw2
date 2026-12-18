@@ -8,14 +8,14 @@ export const pad=(n:number)=>String(n).padStart(2,'0')
 export const clock=(s:number)=>Math.floor(Math.ceil(s)/60)+':'+pad(Math.ceil(s)%60)
 export const keyName=(k:string)=>k.replace('Key','').replace('Digit','').replace('Mouse0','LMB').replace('Mouse1','MMB').replace('Mouse2','RMB').replace(/(Shift|Control|Alt)(Left|Right)/,'$1 $2')
 export const utilities=[
- {name:'Echo',help:'Reveal rivals on your map for 7 seconds.',color:0xbbff63},
+ {name:'Echo',help:'Reveal rivals on your map for 7 seconds.',color:0xd1b466},
  {name:'Mist',help:'Break sight lines in a cloud for 8 seconds.',color:0xe7f5ff},
- {name:'Mend',help:'Restore nearby teammates’ shields for 9 seconds.',color:0x49fbdc}
+ {name:'Mend',help:'Restore nearby teammates’ shields for 9 seconds.',color:0xa6c1ae}
 ]
 export const createProfile=()=>({
   xp:0, tags:0, outs:0, wins:0, matches:0, streak:0, hits:0, shots:0, seconds:0, rewards:[] as number[],
   slot:0, kits:[{primary:0,backup:6,util:0},{primary:3,backup:9,util:1},{primary:15,backup:18,util:2}],
-  settings:{difficulty:1,quality:1,adapt:true,fov:71,sensitivity:50,volume:60,showFPS:false,team:0,duration:180,keys:{...defaultKeys}}
+  settings:{difficulty:1,quality:2,adapt:true,resolution:100,shadows:0,detail:0,cap:0,filtering:0,atmosphere:true,reflection:true,motion:60,ambient:65,fov:71,sensitivity:50,volume:60,showFPS:false,team:0,duration:180,keys:{...defaultKeys}}
 })
 export type Profile=ReturnType<typeof createProfile>
 export const goals:[string,string,number, (p:Profile)=>number][]=[

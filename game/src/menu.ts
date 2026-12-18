@@ -41,9 +41,9 @@ export class Menu{
     const foot='<footer><div>'+(page==='home'?btn('full','Fullscreen','full')+btn('sound',s.volume?'Sound on':'Sound off',s.volume?'sound':'mute'):btn('back','Back','back')+'<kbd>Esc</kbd>')+'</div><div class="status"><i></i>'+(persistent?'Local profile':'Progress won’t save')+'</div></footer>'
     let content=''
     if(page==='home'){
-      content='<main class="home"><h1>SHIFT<span>LINE</span></h1><div class="subtitle"><i></i>TEAM TAG &nbsp; / &nbsp; 4 V 4</div><nav>'+
+      content='<main class="home"><h1>SHIFT<span>LINE</span></h1><div class="subtitle"><i></i>4 V 4 &nbsp; / &nbsp; TEAM TAG</div><nav>'+
         row('play','Play','play',true)+row('kits','Loadouts','kit')+row('progress','Progression','rank')+row('stats','Statistics','stats')+row('options','Settings','settings')+
-        '</nav></main><aside class="location">'+icon('map')+'<div>'+small('Map  /  01')+'Transfer Hall 08</div></aside>'
+        '</nav></main><aside class="location">'+icon('map')+'<div>'+small('South Quay &nbsp;·&nbsp; 2004')+'Transfer Hall 08</div></aside>'
     }else if(page==='play'){
       content='<main class="side">'+small('Transfer Hall 08 &nbsp; / &nbsp; 4 v 4')+title('Team tag')+
         '<p>Tag rivals to score for your team. First to '+(s.duration===60?12:s.duration===180?30:50)+' wins, or lead when time runs out.</p>'+
@@ -65,10 +65,20 @@ export class Menu{
         '<div class="turn">'+btn('rotate','Rotate','turn')+'</div><aside class="info"><div class="metrics">'+[['Power',spec.power/100],['Rate',spec.rate/17],['Reach',spec.reach/56],['Charge',spec.capacity/80]].map(([n,k])=>'<div>'+small(String(n))+bar(+k)+'</div>').join('')+'</div>'+
         (spec.level>level?btn('locked','Unlocks at level '+spec.level,'lock','locked'):active===this.inspect?btn('locked','Equipped','check','equipped'):btn('equip','Equip device','check','primary'))+'</aside>'
     }else if(page==='options'){
-      const slider=(k:'fov'|'sensitivity'|'volume',label:string,min:number,max:number)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+s[k]+'" data-setting="'+k+'"><output>'+s[k]+'</output></label>'
-      content='<main class="panel options">'+title('Settings')+tiles(['General','Controls'],this.tab,'tab')+(this.tab===0?
+      const slider=(k:'fov'|'sensitivity'|'volume'|'motion'|'ambient'|'resolution',label:string,min:number,max:number)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+s[k]+'" data-setting="'+k+'"><output>'+s[k]+'</output></label>'
+      content='<main class="panel options">'+title('Settings')+tiles(['General','Controls','Display','Sound & motion'],this.tab,'tab')+(this.tab===0?
         group('Graphics quality',tiles(['Low','Medium','High','Ultra'],s.quality,'quality'))+slider('fov','Field of view',65,105)+slider('sensitivity','Mouse sensitivity',5,100)+slider('volume','Volume',0,100)+
         '<div class="toggle">Adaptive resolution'+tiles(['Off','On'],+s.adapt,'adapt')+'</div><div class="toggle">Frame counter'+tiles(['Off','On'],+s.showFPS,'fps')+'</div>'+actions([btn('licenses','Licenses'),btn('reset','Reset settings','refresh')]):
+        this.tab===2?
+        slider('resolution','Render scale (%)',60,120)+
+        group('Shadow detail',tiles(['Auto','Low','Medium','High','Ultra'],s.shadows,'shadows'))+
+        group('Scene detail',tiles(['Auto','Low','Medium','High','Ultra'],s.detail,'detail'))+
+        group('Texture filtering',tiles(['Auto','1×','2×','4×','8×'],s.filtering,'filtering'))+
+        group('Frame limit',tiles(['Display','30','60','120'],s.cap,'cap'))+
+        '<div class="toggle">Sun shafts & dust'+tiles(['Off','On'],+s.atmosphere,'atmosphere')+'</div><div class="toggle">Studio reflections'+tiles(['Off','On'],+s.reflection,'reflection')+'</div>':
+        this.tab===3?
+        slider('volume','Master volume',0,100)+slider('ambient','Hall ambience',0,100)+slider('motion','Camera motion',0,100)+
+        '<p>Lower camera motion to reduce sway, landing bounce and sprint zoom. Turning stays direct.</p>':
         '<p>'+(this.bind?'Press a key or mouse button for '+this.bind+'. Esc cancels.':'Select an action to rebind its key or mouse button.')+'</p><div class="keygrid">'+(Object.keys(s.keys) as Action[]).map(k=>btn('bind-'+k,k+'<kbd>'+(this.bind===k?'…':keyName(s.keys[k]))+'</kbd>','',this.bind===k?'active':'')).join('')+'</div>'+actions([btn('resetkeys','Reset controls','refresh')]))+'</main>'
     }else if(page==='progress'){
       const next=gear.filter(g=>g.level===level+1).map(g=>g.name)

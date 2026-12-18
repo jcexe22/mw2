@@ -4,61 +4,38 @@ import {architecture} from './env/batch'
 import {streamMaps} from './env/scans'
 import {dress} from './env/details'
 
-type Cover={x:number,z:number,w:number,d:number,h:number}
-type Item=Cover & {kind:'freight'|'crates'|'drums'|'barrier', style:number}
-const cargo:Item[]=[
-  {x:0,z:0,w:6.08,d:2.44,h:2.58,kind:'freight',style:0}
-]
-for(const k of [-1,1]) {
-  const add=(kind:Item['kind'],x:number,z:number,w:number,d:number,h:number,style=0)=>
-    cargo.push({kind,x:x*k,z:z*k,w,d,h,style})
-  add('freight',-6,-16.45,6.08,2.44,2.58,k===1?0:1)
-  add('crates',-10.04,-16.22,2,1.92,1.14)
-  add('barrier',4.9,-16.5,4.5,1.08,1.08)
-  add('crates',12.62,-17.55,3.55,1.74,2.36)
-  add('drums',14.91,-17.34,1.1,1.1,.98,k===1?0:1)
-  add('freight',-13.65,-9.55,2.44,6.08,5.16,k===1?1:0)
-  add('drums',-11.75,-8.2,1.25,2.4,.98)
-  add('crates',-.62,-10.25,3.64,1.84,2.38)
-  add('crates',1.99,-10.13,1.57,1.56,1.16)
-  add('freight',10,-9.16,2.44,6.08,2.58,1)
-  add('crates',4.85,-5.45,3.45,1.77,1.17)
-  add('crates',-6.42,-5.05,3.48,1.75,2.35)
-  add('drums',-4.18,-5.06,.94,.94,.98,1)
-  add('barrier',13.65,0,4.5,1.08,1.08)
-  add('crates',-.65,-2.04,1.44,1.53,1.16)
-}
-export const cover:Cover[]=cargo.map(({x,z,w,d,h})=>({x,z,w,d,h}))
+import {cargo} from './env/cargo'
+import {installDepot, fixtures, printing, type Freight} from './env/depot'
+import {compact,lamps} from './env/lighting'
+import {prepareLight} from './env/daylight'
+export {cover} from './env/cargo'
 
 export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
-  const {box,face,bar,tube,flush}=architecture(scene)
-  const m=surfaces()
+  const {box,face,bar,tube,flush,cladding}=architecture(scene)
+  const m=surfaces(),paint=printing()
+  const wrapped:Freight[]=[]
   const pi=Math.PI,H=pi/2,gray=0x6a7373,dark=0x363b39,cream=0xf9f5e7,
-        rust=0x903e29,gold=0xffb438,red=0xd34726,teal=0x2e606c,W=0xffffff
+        rust=0x903e29,gold=0xe0a231,red=0xd34726,teal=0x2e606c,W=0xffffff
   const metal=m.steel
   const sunDir=new T.Vector3(-.69,1,-.46)
-  scene.background=new T.Color(0xe9e6d4)
-  scene.fog=new T.FogExp2(0xc5c0ad,.0195)
-  scene.add(new T.HemisphereLight(0xd4e6ff,0xb59875,2.05))
-  const sun=new T.DirectionalLight(0xffe0a2,5.55)
+  scene.background=new T.Color(0xe2e3d7)
+  scene.fog=new T.FogExp2(0xb4b4a7,.0165)
+  scene.add(new T.HemisphereLight(0xd7e6fc,0xc4b398,2.32))
+  const sun=new T.DirectionalLight(0xffdda1,6.8)
   sun.name='Afternoon / terminal'
   sun.position.copy(sunDir).multiplyScalar(42)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:114})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048,2048)
-  sun.shadow.normalBias=.032;sun.shadow.bias=-.00016;sun.shadow.radius=1.6
+  sun.shadow.normalBias=.026;sun.shadow.bias=-.00011;sun.shadow.radius=1.35
   scene.add(sun)
-  const fill=new T.DirectionalLight(0xd6e8ff,.45)
-  fill.position.set(0,1,1);scene.add(fill)
+  const fill=new T.DirectionalLight(0xd6e8ff,.62)
+  fill.position.set(.65,1,.69);scene.add(fill)
   function shadow(x:number,z:number,w:number,d:number,y=.015){
     face(m.ao,W,x,y,z,w+.82,d+.82,0,1,1,0,-H)
   }
-  function glow(x:number,y:number,z:number,length:number,intensity=.45){
-    const sprite=new T.Sprite(new T.SpriteMaterial({map:m.lightMap,blending:T.AdditiveBlending,
-      transparent:true,depthWrite:false,opacity:intensity}))
-    sprite.position.set(x,y,z);sprite.scale.set(length,length*.52,1);scene.add(sprite)
-  }
+  const {glow,build}=lamps(scene,m.lightMap)
 
   // Concrete deck, lane guides and crosswalks
   face(m.ground,W,0,0,0,40,56,0,10,14,0,-H)
@@ -100,15 +77,14 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
   }
   // Painted steel cargo containers, door gear and ISO corner blocks
   function container(x:number,z:number,y:number,style:number,along:boolean){
-    const c=style?0x356378:0xcb542e
+    const c=style?0x476777:0xaa5335
     const yaw=along?H:0
     function part(a:number,b:number,t:number,w:number,h:number,d:number,color=c){
       box(metal,color,x+(along?t:a),y+b,z+(along?-a:t),w,h,d,yaw)
     }
-    part(0,1.29,0,6,2.52,2.32)
+    part(0,1.29,0,6,2.52,2.246)
     for(const k of [-1,1]){
-      face(m.cargo[style],W,x+(along?1.176*k:0),y+1.29,z+(along?0:1.176*k),
-        5.88,2.4,yaw+(k<0?pi:0))
+      cladding(m.cargo[style],x+(along?1.176*k:0),y+1.29,z+(along?0:1.176*k),yaw+(k<0?pi:0))
       for(const h of [.105,2.49]){
         part(0,h,1.167*k,6.04,.15,.108)
       }
@@ -136,7 +112,7 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
     for(let a=-2.88;a<=2.88;a+=.23)part(a,2.55,0,.09,.05,2.23)
   }
   function crate(x:number,z:number,y:number,w:number,h:number,d:number){
-    const col=0xf7ecd9
+    const col=[0xf9edde,0xebd1a4,0xdfd8ca,0xf3deb8][Math.floor(17*Math.abs(x)+8*Math.abs(z))%4]
     for(const a of [-1,0,1]){
       box(m.wood,0xb3a18d,x+a*w*.419,y+.07,z,.13,.14,d)
     }
@@ -156,9 +132,11 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
       bar(m.wood,col,[x+k*(w/2-.03),y+.26,z-d*.425],[x+k*(w/2-.03),y+h-.09,z+d*.425],.046,.105)
       box(metal,dark,x+k*w*.286,mid,z,.043,h-.145,d+.008)
       box(m.wood,0xe6d6c0,x+k*w*.37,y+h-.032,z,.11,.063,d)
-      box(metal,cream,x-.19*k,y+h-.238,z+k*(d/2-.04),.24,.153,.03)
-      for(let i=0;i<9;i++){
-        box(metal,dark,x-.19*k+i*.018-.076,y+h-.219,z+k*(d/2-.021),i%3===0?.014:.005,.06,.01)
+      const id=Math.floor(Math.abs(x*5+z+k))%4
+      face(paint,W,x-.11*w*k,y+h-.266,z+k*(d/2+.006),.47,.137,k<0?pi:0,1,.122,(3-id)/8+.001)
+      for(const side of [-1,1]){
+        box(metal,0x928779,x+side*w*.286,y+.325,z+k*(d/2+.014),.062,.096,.023)
+        box(metal,dark,x+side*w*.286,y+.325,z+k*(d/2+.026),.038,.052,.012)
       }
     }
   }
@@ -170,14 +148,23 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
   }
   for(const o of cargo){
     const {x,z,w,h,d,style}=o
-    shadow(x,z,w,d)
+    shadow(x,z,w*.85,d*.85)
     if(o.kind==='freight'){
       container(x,z,0,style,w<d)
       if(h>4)container(x,z,2.58,1-style,w<d)
     } else if(o.kind==='crates'){
       const cols=w>3?2:1,levels=h>2?2:1
       for(let i=0;i<cols;i++)for(let j=0;j<levels;j++) {
-        crate(x-w/2+(i+.5)*w/cols,z,j*h/levels,w/cols-.02,h/levels,d)
+        const px=x-w/2+(i+.5)*w/cols,base=j*h/levels
+        const variant=Math.abs(Math.round(x*37+z*12))+i
+        if(j===levels-1&&(i===(z>0?0:1)||cols===1)){
+          wrapped.push({x:px,z,base,w:w/cols-.02,h:h/levels,d,variant})
+          // Stitch each transit card between the fabric retaining straps.
+          for(const sign of [-1,1]){
+            box(metal,0x594e38,px,base+h/levels*.634,z+sign*d*.466,.526,.166,d*.075)
+            face(paint,0xe3d5b3,px,base+h/levels*.634,z+sign*d*.505,.477,.119,sign<0?pi:0,1,.122,(3-variant%4)/8+.001)
+          }
+        }else crate(px,z,base,w/cols-.02,h/levels,d)
       }
     } else if(o.kind==='drums'){
       const cols=w>1.15?2:1,rows=d>2?3:1
@@ -190,7 +177,13 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
       box(m.ground,W,x,.165,z,w,.33,1.02,0,1,.1)
       for(const k of [-1,1]){
         box(m.ground,W,x,.37,z+k*.29,w,.515,.201,0,1,.18,0,-k*.68)
-        face(m.sign,W,x,.831,z+k*.214,w-.055,.248,k<0?pi:0,3,.244,0)
+        face(m.sign,0xbeb195,x,.833,z+k*.214,w-.123,.213,k<0?pi:0,3,.244,.002)
+        face(paint,0xdcd7c6,x,.831,z+k*.217,.88,.22,k<0?pi:0,1,.122,.626)
+        for(let l=-2;l<=2;l++){
+          const px=x+l*.89
+          tube(metal,0x555453,[px,.588,z+k*.208],[px,.588,z+k*.216],.034,8)
+          tube(metal,0x282928,[px,.588,z+k*.217],[px,.588,z+k*.221],.021,8)
+        }
         for(const j of [-1,1])box(metal,dark,x+j*1.35,.065,z+k*.51,.31,.128,.012)
       }
     }
@@ -199,7 +192,7 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
   // Cast concrete pilasters, rolled steel supports and the open truck bays
   const warm=new T.Color(1.4,1.32,1.1)
   const cold=new T.Color(1.05,1.21,1.34)
-  const glassLight=new T.Color(1.97,1.92,1.65)
+  const glassLight=new T.Color(1.98,2.03,2.07)
   for(const k of [-1,1]){
     const yaw=-k*H
     for(let i=0;i<8;i++){
@@ -234,6 +227,7 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
         }
         box(metal,teal,k*18.19,.12,z,.19,.24,6.5)
       }
+      if(k===-1)glow(-17.91,6.75,z,10.3,.47,6.5)
       // Fine industrial glazing bars and slightly uneven glazing
       face(m.glass,k<0?glassLight:cold,k*18.36,6.9,z,6.5,3.8,yaw)
       for(let j=-3;j<=3;j++)box(metal,gray,k*18.265,6.85,z+j*.92,.097,3.96,.066)
@@ -310,7 +304,6 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
       for(const y of [5.78,6.3])tube(metal,gold,[x-4.55,y,k*24.28],[x+4.55,y,k*24.28],.034)
     }
     box(metal,dark,0,5.96,k*25.85,10.23,2.85,.19)
-    face(m.sign,W,0,5.96,k*25.739,10,2.53,back,1,.247,.751)
     for(const x of [-3,0,3]) {
       bar(metal,gray,[x,7.56,k*26.12],[x,7.56,k*25.12],.079)
       box(metal,gray,x,7.55,k*25.1,1.23,.17,.35)
@@ -441,11 +434,28 @@ export function buildWarehouse(scene:T.Scene,onMaterial=()=>{}):Promise<void> {
     void main(){
       float f=smoothstep(0.,.36,min(p.x,1.-p.x))*smoothstep(.0,.85,p.y);
       f*=smoothstep(.2,3.,dist)*(1.-smoothstep(15.,34.,dist));
-      gl_FragColor=vec4(1.,.926,.781,.092*f);
+      gl_FragColor=vec4(1.,.882,.68,.128*f);
     }`
   })
   mist.forceSinglePass=true
-  scene.add(new T.Mesh(geom,mist))
+  const rays=new T.Mesh(geom,mist)
+  rays.name='Skylight scatter'
+  scene.add(rays)
+  for(let i=-4;i<=4;i++){
+    const x=-2.86,z=i*6.5
+    glow(x,roof(x)-.42,z,10,.46,5.7)
+  }
+  build()
   dress(scene)
-  return streamMaps(m,onMaterial)
+  fixtures(scene,m,paint)
+  return Promise.all([
+    streamMaps(m,onMaterial),
+    prepareLight(m).catch(e=>console.warn('Slab lighting unavailable',e)),
+    installDepot(scene,wrapped,m).catch(e=>{
+      // An offline or interrupted model fetch must never create invisible cover.
+      console.warn('Could not load depot pack, using timber freight',e)
+      for(const o of wrapped)crate(o.x,o.z,o.base,o.w,o.h,o.d)
+      flush()
+    })
+  ]).then(()=>{compact(scene);onMaterial()})
 }

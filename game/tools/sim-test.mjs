@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('../',import.meta.url))
 const bundle = await build({
   stdin: {
     contents: [
+      "export {Motion} from './src/motion'",
       "export {Match} from './src/match'",
       "export {createProfile, levelAt, read} from './src/profile'",
       "export {trace, resolve} from './src/collision'",
@@ -20,7 +21,7 @@ const bundle = await build({
   footer:{js:'//# sourceURL=shiftline-simulation.mjs'},
 })
 const moduleUrl = 'data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64')
-const { Match, createProfile, levelAt, read, trace, resolve, cover, gear } = await import(moduleUrl)
+const { Motion, Match, createProfile, levelAt, read, trace, resolve, cover, gear } = await import(moduleUrl)
 const store = new Map()
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
   getItem(key){return store.get(key)??null},
@@ -44,6 +45,26 @@ function fixture(p=createProfile(),solo=true){
     for(let i=0;i<Math.round(seconds*hz);i++)game.tick(1/hz)
   }
   return {game,me:game.me,advance,sounds,notices}
+}
+
+// Fixed step interpolation must not smooth input or cross a respawn.
+{
+  const {game,me}=fixture()
+  const motion=new Motion()
+  motion.remember(game)
+  me.x=.06;me.yaw=.5;me.pitch=.2
+  const pose=motion.sample(game,.25)[0]
+  close(pose.x,.015);close(pose.yaw,me.yaw);close(pose.pitch,me.pitch)
+  const opponent=game.players[1]
+  opponent.yaw=Math.PI-.02
+  motion.remember(game)
+  opponent.yaw=-Math.PI+.02
+  close(motion.sample(game,.5)[1].yaw,Math.PI)
+  me.x=10
+  close(motion.sample(game,.25)[0].x,10)
+  me.out=1;motion.remember(game);me.out=0;me.x=10.5
+  close(motion.sample(game,0)[0].x,10.5)
+  console.log('Interpolated position, raw look, rotation wrap and respawn passed')
 }
 
 // Motion should cover the same distance at different render frequencies,

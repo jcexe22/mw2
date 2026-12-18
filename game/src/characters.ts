@@ -93,12 +93,12 @@ function tailor(team:number,skeleton:ReturnType<typeof rig>,distant=false) {
   const stored = patterns.get(key)
   if (stored) return stored
   const {hips,spine,head,reader,sides,bones} = skeleton
-  const fabric = team ? 0xaa9c7e : 0x758182
+  const fabric = team ? 0xac9778 : 0x777e72
   const trim = team ? 0x998361 : 0x667071
   const vest = team ? 0x76694a : 0x485354
   const dark = team ? 0x57492f : 0x2b3437
-  const signal = team ? 0xc35421 : 0x287b93
-  const visor = team ? 0x906738 : 0x426070
+  const signal = team ? 0xb46235 : 0x426b77
+  const visor = team ? 0xa18658 : 0x647477
   const rubber = 0x222526, black = 0x121517, grey = 0x545852
   const metal = 0x868782, piping = team ? 0xc7bc9e : 0x808b89
   const pos:number[]=[], colors:number[]=[], skin:number[]=[], weights:number[]=[], uv:number[]=[], indices:number[]=[]
@@ -499,12 +499,13 @@ export function createCharacter(team:number, variant:number) {
   body.add(hips)
   body.bind(new T.Skeleton(bones))
   body.boundingSphere = new T.Sphere(v(0,.92,0),1.24)
-  body.castShadow = true
+  body.castShadow = false
   body.receiveShadow = true
   distant.name = 'Runner distant'
   distant.bind(body.skeleton,body.bindMatrix)
   distant.boundingSphere = body.boundingSphere
-  distant.castShadow = distant.receiveShadow = true
+  distant.castShadow = false
+  distant.receiveShadow = true
   const lod = new T.LOD()
   lod.addLevel(body,0)
   lod.addLevel(distant,10,.13)

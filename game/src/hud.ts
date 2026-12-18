@@ -15,7 +15,7 @@ function setText(id:string,value:string){
 export class HUD{
   root=$('hud')
   map:CanvasRenderingContext2D
-  next=0;log='';lastId=-1
+  next=0;log='';nextStats=0
   constructor(){
     this.root.innerHTML=`<div id="shadow"></div><div id="impact"><div></div></div>
       <div class="matchtime"><div class="seal">${icon('rank')}</div><div class="time"><strong id="timer"></strong><small id="goal"></small></div><div id="blue"></div><div id="red"></div></div>
@@ -47,7 +47,7 @@ export class HUD{
       if(b.team!==a.team&&!m.echo&&!b.seen)continue
       if(b.team===a.team){
         c.save();c.translate(b.x,b.z);c.rotate(-b.yaw)
-        c.fillStyle='#a4f89c';c.strokeStyle='#243828'
+        c.fillStyle='#b3dae3';c.strokeStyle='#243828'
         c.beginPath();c.moveTo(0,-1.1);c.lineTo(.73,.7);c.lineTo(0,.43);c.lineTo(-.73,.7);c.closePath();c.fill();c.stroke();c.restore()
       }else{
         c.fillStyle='#ff8136';c.beginPath();c.arc(b.x,b.z,.75,0,Math.PI*2);c.fill()
@@ -76,11 +76,18 @@ export class HUD{
       const log=m.feed.filter(f=>f.until>m.elapsed).map(f=>'<div><span class="t'+m.players[f.by].team+'">'+m.players[f.by].name+'</span> › <span class="t'+m.players[f.to].team+'">'+m.players[f.to].name+'</span></div>').join('')
       if(this.log!==log){this.log=log;$('feed').innerHTML=log}
       setText('util',keyName(s.keys.Utility)+'  /  '+utilities[m.kit.util].name+'   '+(m.utilWait?Math.ceil(m.utilWait)+'s':'READY'))
-      setText('perf',s.showFPS?Math.round(v.fps)+' FPS  ·  '+Math.round(v.scale*100)+'%':'')
+      if(!s.showFPS)setText('perf','')
+      else if(m.elapsed>=this.nextStats||this.nextStats>m.elapsed+.55){
+        this.nextStats=m.elapsed+.5
+        const perf=v.profile.summary()
+        const low=perf.lowFPS===null?'':'  ·  1% LOW '+Math.round(perf.lowFPS)
+        setText('perf',Math.round(perf.avgFPS)+' FPS'+low+'  ·  '+Math.round(v.scale*100)+'%')
+      }
     }
     for(let i=1;i<m.players.length;i++){
       const b=m.players[i],el=$('player'+i)
-      const pos=v.pos.set(b.x,b.eye+.43,b.z).project(v.camera)
+      const pose=v.motion.current[i]
+      const pos=v.pos.set(pose.x,pose.eye+.43,pose.z).project(v.camera)
       const d=Math.hypot(b.x-a.x,b.z-a.z),same=b.team===a.team
       const visible=!b.out&&pos.z<1&&pos.z>0&&Math.abs(pos.x)<1&&Math.abs(pos.y)<1&&(same||d<23||m.echo)&&trace(a.x,a.eye,a.z,(b.x-a.x)/d,(b.eye-a.eye)/d,(b.z-a.z)/d,d)>=d-.15
       el.hidden=!visible
@@ -100,7 +107,7 @@ export class HUD{
     setText('out',a.out?'Tagged by '+m.lastTagger+'   /   Returning in '+Math.ceil(a.out):'')
     setText('vitalText','SHIELD   '+Math.ceil(a.hp))
     const life=this.root.querySelector<HTMLElement>('.bar i')!
-    life.style.width=a.hp+'%'; life.style.background=a.hp<35?'#ff975b':'var(--acid)'
+    life.style.width=a.hp+'%'; life.style.background=a.hp<35?'#ff975b':'var(--accent)'
     setText('device',m.spec.name)
     const ammo=pad(m.ammo[m.selected])+'<small> / '+pad(m.spec.capacity)+'</small>'
     if($('ammo').innerHTML!==ammo)$('ammo').innerHTML=ammo

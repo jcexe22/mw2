@@ -39,7 +39,7 @@ function effect(ctx:AudioContext,kind:Effect,variant:number) {
       const pitch = [740,1340,1560,480,510,1970,807,2470][family]*[1,1.19,.76][variant%3]
       const life = [.21,.137,.17,.26,.225,.34,.25,.28][family]
       burst(0,.078,.001,.31,4700,640,.85)
-      burst(.002,life,.002,.33,pitch,130,.41)
+      burst(.002,life,.002,.30,pitch*.69,130,.92)
       burst(0,life*.93,.004,.33,187,64,.16)
       burst(.035,life,.016,.112,2000,477,.93)
       break
@@ -59,7 +59,7 @@ function effect(ctx:AudioContext,kind:Effect,variant:number) {
       break
     case 'step':
       burst(0,.135,.002,.20,192,85,.63)
-      burst(.014,.17,.01,.078,2110,820,1)
+      burst(.014,.17,.01,.096,2110,820,1)
       burst(.065,.107,.01,.067,575,160,.98)
       break
     case 'jump':
@@ -72,7 +72,7 @@ function effect(ctx:AudioContext,kind:Effect,variant:number) {
       break
     case 'charge':
       burst(0,.133,.002,.19,2063,413,.8)
-      burst(.068,.646,.2,.174,345,1794,.65)
+      burst(.068,.51,.04,.144,653,260,.996)
       burst(.39,.21,.002,.15,3420,513,.88)
       break
     case 'utility':
@@ -102,6 +102,9 @@ export class AudioBus {
   private clips = new Map<string,AudioBuffer>()
   private active = false
   private level = .75
+  private atmosphere = .65
+  private gate?:BiquadFilterNode
+  private open = -1
   private voices = 0
   private lastHover = -1
 
@@ -121,8 +124,10 @@ export class AudioBus {
       limiter.attack.value = .002
       limiter.release.value = .14
       master.connect(limiter).connect(ctx.destination)
-      wash.gain.value = this.active ? .32 : .19
-      wash.connect(master)
+      wash.gain.value = this.atmosphere*(this.active?.49:.29)
+      const gate=this.gate=ctx.createBiquadFilter()
+      gate.type='lowpass';gate.frequency.value=1100;gate.Q.value=.35
+      wash.connect(gate).connect(master)
       room.connect(master)
       // Early reflections from the two side walls, shared by all world sounds.
       for (const side of [-1,1]) {
@@ -150,13 +155,25 @@ export class AudioBus {
     if(this.ctx) this.master!.gain.setTargetAtTime(this.level,this.ctx.currentTime,.02)
   }
 
+  ambience(level:number){
+    this.atmosphere=level
+    this.match(this.active)
+  }
+
   match(active:boolean) {
     this.active = active
-    if(this.ctx) this.wash!.gain.setTargetAtTime(active ? .32 : .19,this.ctx.currentTime,.36)
+    this.open=-1
+    if(this.ctx)this.wash!.gain.setTargetAtTime(this.atmosphere*(active?.49:.29),this.ctx.currentTime,.36)
   }
 
   listener(x:number,z:number,yaw:number) {
     if(!this.ctx) return
+    const open=Math.max(0,Math.min(1,(Math.abs(x)-10)/8,1-Math.max(0,Math.abs(z)-4)/5))
+    if(this.gate&&Math.abs(open-this.open)>.035){
+      this.open=open
+      this.gate.frequency.setTargetAtTime(1100+open*5100,this.ctx.currentTime,.15)
+      this.wash!.gain.setTargetAtTime(this.atmosphere*(.49+open*.33),this.ctx.currentTime,.23)
+    }
     const ear = this.ctx.listener
     if(ear.positionX) {
       ear.positionX.value = x
